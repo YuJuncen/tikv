@@ -951,6 +951,30 @@ pub enum RoundMode {
     Ceiling,
 }
 
+fn append_unscaled_digits(unscaled: &mut u128, digit_count: u8, digits: u32) -> bool {
+    debug_assert!(digit_count <= DIGITS_PER_WORD);
+    debug_assert!(digit_count == 0 || digits < TEN_POW[digit_count as usize]);
+    let Some(value) = unscaled.checked_mul(u128::from(TEN_POW[digit_count as usize])) else {
+        return false;
+    };
+    let Some(value) = value.checked_add(u128::from(digits)) else {
+        return false;
+    };
+    *unscaled = value;
+    true
+}
+
+fn append_unscaled_zeroes(unscaled: &mut u128, mut digit_count: u8) -> bool {
+    while digit_count > 0 {
+        let chunk = cmp::min(digit_count, DIGITS_PER_WORD);
+        if !append_unscaled_digits(unscaled, chunk, 0) {
+            return false;
+        }
+        digit_count -= chunk;
+    }
+    true
+}
+
 impl Decimal {
     /// abs the Decimal into a new Decimal.
     #[inline]
@@ -1575,6 +1599,66 @@ impl Decimal {
             }
         }
         Res::Ok(x)
+    }
+
+    /// Returns the absolute unscaled integer for this decimal at `scale`.
+    ///
+    /// The returned value is `abs(self) * 10^scale`. If non-zero fractional
+    /// digits would be discarded, the truncated value is returned in
+    /// `Res::Truncated`. If the unscaled integer does not fit in `u128`,
+    /// `Res::Overflow(u128::MAX)` is returned.
+    pub fn to_unscaled_u128(&self, scale: u8) -> Res<u128> {
+        let mut unscaled = 0u128;
+        let int_word_cnt = word_cnt!(self.int_cnt);
+        let first_int_word_digits = self.int_cnt % DIGITS_PER_WORD;
+        for word_idx in 0..int_word_cnt {
+            let digit_count = if word_idx == 0 && first_int_word_digits > 0 {
+                first_int_word_digits
+            } else {
+                DIGITS_PER_WORD
+            };
+            if !append_unscaled_digits(&mut unscaled, digit_count, self.word_buf[word_idx as usize])
+            {
+                return Res::Overflow(u128::MAX);
+            }
+        }
+
+        let mut truncated = false;
+        let mut remaining_frac_digits = self.frac_cnt;
+        let mut remaining_scale = scale;
+        let mut word_idx = int_word_cnt as usize;
+        while remaining_frac_digits > 0 {
+            let available_digits = cmp::min(remaining_frac_digits, DIGITS_PER_WORD);
+            let word = self.word_buf[word_idx];
+            if remaining_scale > 0 {
+                let kept_digits = cmp::min(available_digits, remaining_scale);
+                let scale_down = DIGITS_PER_WORD - kept_digits;
+                let kept = word / TEN_POW[scale_down as usize];
+                if !append_unscaled_digits(&mut unscaled, kept_digits, kept) {
+                    return Res::Overflow(u128::MAX);
+                }
+                if kept_digits < available_digits
+                    && !word.is_multiple_of(TEN_POW[scale_down as usize])
+                {
+                    truncated = true;
+                }
+                remaining_scale -= kept_digits;
+            } else if word != 0 {
+                truncated = true;
+            }
+            remaining_frac_digits -= available_digits;
+            word_idx += 1;
+        }
+
+        if remaining_scale > 0 && !append_unscaled_zeroes(&mut unscaled, remaining_scale) {
+            return Res::Overflow(u128::MAX);
+        }
+
+        if truncated {
+            Res::Truncated(unscaled)
+        } else {
+            Res::Ok(unscaled)
+        }
     }
 
     pub fn from_f64(val: f64) -> Result<Decimal> {
@@ -2450,6 +2534,44 @@ mod tests {
         codec::error::*,
         expr::{EvalConfig, Flag},
     };
+
+    #[test]
+    fn test_to_unscaled_u128() {
+        let cases = vec![
+            ("123.45", 2, Res::Ok(12345u128)),
+            ("123.45", 4, Res::Ok(1234500)),
+            ("123.4500", 2, Res::Ok(12345)),
+            ("123.4501", 2, Res::Truncated(12345)),
+            ("0.001", 2, Res::Truncated(0)),
+            ("-123.45", 2, Res::Ok(12345)),
+            (
+                "-170141183460469231731687303715884105728",
+                0,
+                Res::Ok(1u128 << 127),
+            ),
+            (
+                "340282366920938463463374607431768211455",
+                0,
+                Res::Ok(u128::MAX),
+            ),
+            (
+                "340282366920938463463374607431768211456",
+                0,
+                Res::Overflow(u128::MAX),
+            ),
+            (
+                "-340282366920938463463374607431768211456",
+                0,
+                Res::Overflow(u128::MAX),
+            ),
+            ("1", 39, Res::Overflow(u128::MAX)),
+        ];
+
+        for (dec_str, scale, expected_unscaled) in cases {
+            let dec: Decimal = dec_str.parse().unwrap();
+            assert_eq!(dec.to_unscaled_u128(scale), expected_unscaled, "{dec_str}");
+        }
+    }
 
     #[test]
     fn test_from_i64() {

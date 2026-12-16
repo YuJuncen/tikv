@@ -164,6 +164,11 @@ impl<'a> VectorFloat32Ref<'a> {
         self.len() == 0
     }
 
+    /// Iterates over the vector's elements in storage order.
+    pub fn iter(&self) -> impl ExactSizeIterator<Item = f32> + '_ {
+        (0..self.len()).map(|index| self.index(index))
+    }
+
     fn check_dims(&self, b: VectorFloat32Ref<'a>) -> Result<()> {
         if self.len() != b.len() {
             return Err(box_err!(

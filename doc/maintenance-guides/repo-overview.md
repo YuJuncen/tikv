@@ -104,6 +104,9 @@ work:
 
 - `components/backup` and `components/backup-stream` own backup and log-backup
   surfaces.
+- `components/backup_to_iceberg` owns offline BR full snapshot export through
+  `tikv-ctl export-backup-to-iceberg`. It reads backup metadata and SSTs and
+  reuses the coprocessor table scan executor to decode SQL rows.
 - `components/cdc` owns changefeed capture and delivery.
 - `src/import` and `components/sst_importer` own SST import and ingest flows.
 

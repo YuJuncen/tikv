@@ -6,6 +6,9 @@ use clap::{Parser, Subcommand, crate_authors};
 use compact_log_backup::ShardConfig;
 use engine_traits::{CF_DEFAULT, SstCompressionType};
 use raft_engine::ReadableSize;
+
+use crate::backup_to_iceberg::BackupToIcebergArgs;
+
 const RAW_KEY_HINT: &str = "Raw key (generally starts with \"z\") in escaped form";
 static VERSION_INFO: LazyLock<String> = LazyLock::new(|| {
     let build_timestamp = option_env!("TIKV_BUILD_TIME");
@@ -109,6 +112,8 @@ pub struct Opt {
 
 #[derive(Subcommand)]
 pub enum Cmd {
+    /// Export SQL tables from a BR full snapshot into an Iceberg warehouse.
+    ExportBackupToIceberg(BackupToIcebergArgs),
     /// Print a raft log entry
     Raft {
         #[clap(subcommand)]

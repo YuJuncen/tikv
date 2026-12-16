@@ -1,0 +1,43 @@
+[package]
+name = "backup_to_iceberg"
+version = "0.0.1"
+license = "Apache-2.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+anyhow = "1.0"
+api_version = { workspace = true }
+arrow-array = "58.4.0"
+arrow-buffer = "58.4.0"
+arrow-cast = "58.4.0"
+arrow-schema = "58.4.0"
+async-trait = "0.1"
+base64 = "0.13"
+bytes = { workspace = true }
+chrono = { workspace = true }
+engine_rocks = { workspace = true }
+engine_traits = { workspace = true }
+external_storage = { workspace = true }
+futures = { workspace = true }
+iceberg = { version = "0.10.1", default-features = false }
+keys = { workspace = true }
+kvproto = { workspace = true }
+log = "0.4"
+openssl = { workspace = true }
+parquet = { version = "58.4.0", features = ["async"] }
+protobuf = { version = "2.8", features = ["bytes"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+thiserror = "1.0"
+tidb_query_common = { workspace = true }
+tidb_query_datatype = { workspace = true }
+tidb_query_executors = { workspace = true }
+tikv_util = { workspace = true }
+tipb = { workspace = true }
+tokio = { version = "1.47", features = ["fs", "rt", "time"] }
+txn_types = { workspace = true }
+typetag = "0.2"
+
+[dev-dependencies]
+tempfile = "3.0"

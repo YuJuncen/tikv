@@ -64,6 +64,7 @@ use txn_types::Key;
 
 use crate::{cmd::*, executor::*, util::*};
 
+mod backup_to_iceberg;
 mod cmd;
 mod executor;
 mod fork_readonly_tikv;
@@ -125,6 +126,11 @@ fn main() {
     };
 
     match cmd {
+        Cmd::ExportBackupToIceberg(args) => {
+            if let Err(err) = args.run() {
+                exit_with_clap_error(ErrorKind::Io, format!("{err:#}"));
+            }
+        }
         Cmd::External(args) => {
             // Bypass the ldb and sst dump command to RocksDB.
             match args[0].as_str() {

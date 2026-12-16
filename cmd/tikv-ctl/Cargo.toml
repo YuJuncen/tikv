@@ -35,6 +35,8 @@ test-engines-panic = [
 nortcheck = ["engine_rocks/nortcheck"]
 
 [dependencies]
+anyhow = "1.0"
+backup_to_iceberg = { path = "../../components/backup_to_iceberg" }
 api_version = { workspace = true }
 base64 = "0.13.0"
 clap = { version = "3.1.6", default-features = false, features = ["std", "cargo", "derive", "suggestions"] }
@@ -44,6 +46,7 @@ crypto = { workspace = true }
 encryption_export = { workspace = true }
 engine_rocks = { workspace = true }
 engine_traits = { workspace = true }
+external_storage = { workspace = true }
 file_system = { workspace = true }
 futures = "0.3"
 gag = "1.0"
@@ -54,6 +57,7 @@ kvproto = { workspace = true }
 log = { version = "0.4", features = ["max_level_trace", "release_max_level_debug"] }
 log_wrappers = { workspace = true }
 pd_client = { workspace = true }
+percent-encoding = "2.3"
 protobuf = { version = "2.8", features = ["bytes"] }
 raft = { workspace = true }
 raft-engine = { workspace = true }
@@ -72,6 +76,7 @@ tikv_util = { workspace = true }
 tokio = { version = "1.5", features = ["rt-multi-thread", "time"] }
 toml = "0.5"
 txn_types = { workspace = true }
+url = "2"
 
 [build-dependencies]
 cc = "1.0"
